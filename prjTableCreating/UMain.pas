@@ -24,6 +24,7 @@ var
   oneCabel:  structCabel;
 
 implementation
+  uses UForm;
 
 function LIBRARYID: Integer; stdcall;
 begin
@@ -37,9 +38,8 @@ var
   docs: IDocuments;
   disp: IDispatch;
   topPart: IPart7;
-  I: Integer;
-  msg: string;
 begin
+  if Assigned(FKompasInt) then FreeAndNil(FKompasInt);
   if Assigned(listOfCabeles) then FreeAndNil(listOfCabeles);
   try
     case comm of
@@ -50,15 +50,13 @@ begin
         if doc <> nil then
         begin
           topPart := doc.TopPart;
+          FKompasInt := TFKompasInt.Create(nil);
+
           threeGetCabeles(topPart, doc);
           if listOfCabeles.Count>0 then
           begin
-            msg := '';
-            for I := 0 to listOfCabeles.Count-1 do
-              msg := msg + listOfCabeles[I].nameOfCabel + ' ' +
-                listOfCabeles[I].lengthOfCabel + ' ' +
-                listOfCabeles[I].radiusOfCabel + #13#10;
-            ksMessage(msg);
+            FKompasInt.createTcxTree(listOfCabeles);
+            FKompasInt.Show;
           end
           else
             ksMessage('—борка не содержит кабелей');
@@ -66,6 +64,7 @@ begin
       end;
     end;
   finally
+    FreeAndNil(FKompasInt);
     FreeAndNil(listOfCabeles);
   end;
 end;
