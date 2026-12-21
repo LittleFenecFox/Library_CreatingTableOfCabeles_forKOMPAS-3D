@@ -21,7 +21,9 @@ type
   procedure createTable();
 
 var
-  listOfCabeles: TList<structCabel>;
+  table: Reference;
+  listOfSortCblsChild: TList<structCabel>;
+  listOfGroupsClmn: TStringList;
   oneCabel:  structCabel;
 
 implementation
@@ -56,6 +58,7 @@ begin
           threeGetCabeles(topPart, doc);
           if listOfCabeles.Count>0 then
           begin
+            FKompasInt.Sorting(listOfCabeles);
             FKompasInt.createTcxTree(listOfCabeles);
             FKompasInt.Show;
           end
@@ -76,6 +79,7 @@ begin
             threeGetCabeles(topPart, doc);
             if listOfCabeles.Count>0 then
             begin
+              FKompasInt.Sorting(listOfCabeles);
               FKompasInt.createTcxTree(listOfCabeles);
               createTable();
             end
@@ -178,6 +182,8 @@ var
   I, K: Integer;
 
   Item: structCabel;
+
+  cellsGroupsScheme: ITableRange;
 begin
   disp:=IDispatch(CreateKompasApplication);
   app := disp as IApplication;
@@ -237,12 +243,3 @@ begin
   end;
   listOfCabeles.Delete(0);
   table.Update;
-  actView.Update;
-
-end;
-
-initialization
-finalization
-begin
-end;
-end.
