@@ -18,5 +18,6 @@ exports
   LIBRARYENTRY,
   LIBRARYNAME;
 begin
+ReportMemoryLeaksOnShutdown := True;
 
 end.
