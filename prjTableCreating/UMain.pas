@@ -18,6 +18,7 @@ type
 
   procedure getKompasApi(out disp: IDispatch; out kompasApp: IApplication; out doc: IKompasDocument3D; out docs: IDocuments);
   procedure threeGetCabeles(topPart: IPart7; doc: IKompasDocument3D);
+  procedure createTable();
 
 var
   listOfCabeles: TList<structCabel>;
@@ -62,7 +63,28 @@ begin
             ksMessage('Сборка не содержит кабелей');
         end;
       end;
+
+    102:
+      begin
+        listOfCabeles := TList<structCabel>.Create;
+        FKompasInt := TFKompasInt.Create(nil);
+
+          getKompasApi(disp, kompasApp, doc, docs);
+          if doc <> nil then
+          begin
+            topPart := doc.TopPart;
+            threeGetCabeles(topPart, doc);
+            if listOfCabeles.Count>0 then
+            begin
+              FKompasInt.createTcxTree(listOfCabeles);
+              createTable();
+            end
+            else
+              ksMessage('Сборка не содержит кабелей');
+          end;
+      end;
     end;
+
   finally
     FreeAndNil(FKompasInt);
     FreeAndNil(listOfCabeles);
@@ -132,6 +154,90 @@ begin
     end;
     threeGetCabeles(probCabel, doc);
   end;
+
+end;
+
+procedure createTable();
+var
+  app: IApplication;
+  disp: IDispatch;
+  docs: IDocuments;
+  scheme: IKompasDocument;
+  scheme2d: IKompasDocument2D;
+  views: IViews;
+  indOle: OleVariant;
+  actView: IView;
+  symb2dCont: ISymbols2DContainer;
+  tables: IDrawingTables;
+  table: IDrawingTable;
+  usTable: ITable;
+  cell: ITableCell;
+  txt: IText;
+  line: ITextLine;
+
+  I, K: Integer;
+
+  Item: structCabel;
+begin
+  disp:=IDispatch(CreateKompasApplication);
+  app := disp as IApplication;
+  if app = nil then Exit;
+  docs := app.Documents;
+  scheme:=docs.Add(2, True);
+  scheme2d:=scheme as IKompasDocument2D;
+  views:=scheme2d.ViewsAndLayersManager.Views;
+  indOle:=0;
+  actView:=views.view[indOle];
+
+  if not Supports(actView, IID_ISymbols2DContainer, symb2dCont) then  Exit;
+
+  tables:=symb2dCont.DrawingTables;
+  table:=tables.Add(listOfCabeles.Count+1, 3, 30.0, 60.0, 2);
+  if table = nil then
+  begin
+    ksMessage('Таблица не была создана');
+    Exit;
+  end;
+  table.X := 0.0;
+  table.Y := 0.0;
+  table.Update;
+
+  Item.nameOfCabel:='Название';
+  Item.lengthOfCabel:='Длина';
+  Item.sumOfLengths:='Общая длина';
+  listOfCabeles.Insert(0,Item);
+  if Supports(table, ITable, usTable) then
+  begin
+    if (usTable.RowsCount > 1) and (usTable.ColumnsCount > 0) then
+    begin
+      for I := 0 to usTable.ColumnsCount - 1 do
+      begin
+        for K := 0 to listOfCabeles.Count-1 do
+        begin
+          cell := usTable.Cell[K, I];
+          if cell <> nil then
+          begin
+            disp := cell.Text;
+            if disp <> nil then
+            begin
+              if disp.QueryInterface(IText, txt) = S_OK then
+              begin
+                line := txt.Add;
+                case I of
+                  0: line.Str := listOfCabeles[K].nameOfCabel;
+                  1: line.Str := listOfCabeles[K].lengthOfCabel;
+                  2: line.Str := listOfCabeles[K].sumOfLengths;
+                end;
+              end;
+            end;
+          end;
+        end;
+      end;
+    end;
+  end;
+  listOfCabeles.Delete(0);
+  table.Update;
+  actView.Update;
 
 end;
 
